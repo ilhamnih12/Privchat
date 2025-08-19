@@ -3,14 +3,14 @@ import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
-// Public Firebase configuration, loaded from environment variables
+// Public Firebase configuration, hardcoded to ensure it's loaded.
 export const firebaseConfig = {
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  projectId: "privchat-on8fo",
+  appId: "1:468508252015:web:d01885636251d2c98cba9a",
+  storageBucket: "privchat-on8fo.firebasestorage.app",
+  apiKey: "AIzaSyDGjR-YvyLf6rh-hwWMj2GDAAmTkwJRD6s",
+  authDomain: "privchat-on8fo.firebaseapp.com",
+  messagingSenderId: "468508252015",
 };
 
 // Initialize Firebase
