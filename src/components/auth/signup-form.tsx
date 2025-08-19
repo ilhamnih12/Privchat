@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -55,6 +56,7 @@ export function SignUpForm() {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
 
+      // Store user data in Firestore
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         username: values.username,
@@ -64,17 +66,20 @@ export function SignUpForm() {
 
       toast({
         title: "Sign Up Successful",
-        description: "Your account has been created.",
+        description: "Your account has been created. Redirecting to chat...",
       });
+      
+      // Redirect to chat page on success
       router.push("/chat");
 
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Sign Up Failed",
-        description: error.message || "An unexpected error occurred.",
+        description: error.message || "An unexpected error occurred. Please try again.",
       });
-      setIsLoading(false);
+    } finally {
+        setIsLoading(false);
     }
   }
 

@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -27,8 +28,8 @@ const formSchema = z.object({
   email: z.string().email({
     message: "Please enter a valid email address.",
   }),
-  password: z.string().min(6, {
-    message: "Password must be at least 6 characters.",
+  password: z.string().min(1, {
+    message: "Password is required.",
   }),
 });
 
@@ -51,16 +52,17 @@ export function SignInForm() {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({
         title: "Sign In Successful",
-        description: "Welcome back!",
+        description: "Welcome back! Redirecting...",
       });
       router.push("/chat");
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Sign In Failed",
-        description: error.message || "An unexpected error occurred.",
+        description: error.message || "An unexpected error occurred. Please check your credentials.",
       });
-      setIsLoading(false);
+    } finally {
+        setIsLoading(false);
     }
   }
 
