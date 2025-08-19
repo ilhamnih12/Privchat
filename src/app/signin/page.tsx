@@ -18,7 +18,7 @@ export default function SignInPage() {
         <div className="flex flex-col items-center text-center mb-8">
             <Icons.logo className="h-16 w-16 text-primary mb-4" />
             <h1 className="text-3xl font-bold">Welcome Back to PrivChat</h1>
-            <p className="text-muted-foreground">Sign in with your selfie to continue.</p>
+            <p className="text-muted-foreground">Sign in to your account to continue.</p>
         </div>
         <SignInForm />
       </div>

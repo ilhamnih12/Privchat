@@ -5,8 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
-import { Loader2, Camera, User } from "lucide-react";
-import Image from "next/image";
+import { Loader2, User, Mail, KeyRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -19,21 +18,25 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { aiPoweredSignup } from "@/ai/flows/ai-powered-signup";
 import { Card, CardContent } from "@/components/ui/card";
+import { auth, db } from "@/lib/firebase/firebase";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
 
 const formSchema = z.object({
   username: z.string().min(2, {
     message: "Username must be at least 2 characters.",
   }).max(20, { message: "Username must be 20 characters or less."}),
-  selfie: z.custom<File>((v) => v instanceof File, {
-    message: "A selfie is required for verification.",
+  email: z.string().email({
+    message: "Please enter a valid email address.",
+  }),
+  password: z.string().min(6, {
+    message: "Password must be at least 6 characters.",
   }),
 });
 
 export function SignUpForm() {
   const [isLoading, setIsLoading] = React.useState(false);
-  const [selfiePreview, setSelfiePreview] = React.useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -41,48 +44,30 @@ export function SignUpForm() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       username: "",
-      selfie: undefined,
+      email: "",
+      password: "",
     },
   });
-
-  const handleSelfieChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      form.setValue("selfie", file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setSelfiePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
-      const reader = new FileReader();
-      reader.readAsDataURL(values.selfie);
-      reader.onloadend = async () => {
-        const base64data = reader.result as string;
-        
-        const result = await aiPoweredSignup({
-          username: values.username,
-          photoDataUri: base64data,
-        });
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+      const user = userCredential.user;
 
-        if (result.isVerified) {
-          toast({
-            title: "Sign Up Successful",
-            description: result.verificationMessage,
-          });
-          router.push("/chat");
-        } else {
-          throw new Error(result.verificationMessage || "AI verification failed.");
-        }
-      };
-      reader.onerror = () => {
-         throw new Error("Failed to read the selfie file.");
-      }
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        username: values.username,
+        email: values.email,
+        avatar: `https://i.pravatar.cc/150?u=${user.uid}`
+      });
+
+      toast({
+        title: "Sign Up Successful",
+        description: "Your account has been created.",
+      });
+      router.push("/chat");
+
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -114,44 +99,32 @@ export function SignUpForm() {
                 </FormItem>
               )}
             />
-            <FormField
+             <FormField
               control={form.control}
-              name="selfie"
-              render={() => (
+              name="email"
+              render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Selfie Verification</FormLabel>
+                  <FormLabel>Email</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Input
-                        id="selfie"
-                        type="file"
-                        accept="image/*"
-                        capture="user"
-                        onChange={handleSelfieChange}
-                        className="hidden"
-                      />
-                      <label
-                        htmlFor="selfie"
-                        className="cursor-pointer"
-                      >
-                        <Card className="aspect-video w-full flex flex-col items-center justify-center border-2 border-dashed hover:border-primary transition-colors">
-                          {selfiePreview ? (
-                            <Image
-                              src={selfiePreview}
-                              alt="Selfie preview"
-                              width={400}
-                              height={225}
-                              className="object-cover w-full h-full rounded-md"
-                            />
-                          ) : (
-                            <div className="text-center text-muted-foreground">
-                              <Camera className="mx-auto h-12 w-12 mb-2" />
-                              <p>Click to take a selfie</p>
-                              <p className="text-xs">This helps us verify your identity.</p>
-                            </div>
-                          )}
-                        </Card>
-                      </label>
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input placeholder="Enter your email" {...field} className="pl-10"/>
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Password</FormLabel>
+                  <FormControl>
+                    <div className="relative">
+                      <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input type="password" placeholder="Create a password" {...field} className="pl-10"/>
                     </div>
                   </FormControl>
                   <FormMessage />
@@ -162,7 +135,7 @@ export function SignUpForm() {
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Verifying...
+                  Creating Account...
                 </>
               ) : (
                 "Create Account"

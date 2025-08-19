@@ -18,7 +18,7 @@ export default function SignUpPage() {
         <div className="flex flex-col items-center text-center mb-8">
             <Icons.logo className="h-16 w-16 text-primary mb-4" />
             <h1 className="text-3xl font-bold">Create your PrivChat Account</h1>
-            <p className="text-muted-foreground">Join us with a quick, secure, AI-powered sign up.</p>
+            <p className="text-muted-foreground">Join us with a quick and secure sign up.</p>
         </div>
         <SignUpForm />
       </div>

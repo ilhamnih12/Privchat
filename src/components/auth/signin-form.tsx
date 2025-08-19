@@ -5,8 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { useRouter } from "next/navigation";
-import { Loader2, Camera, User } from "lucide-react";
-import Image from "next/image";
+import { Loader2, Mail, KeyRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -19,71 +18,42 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { aiPoweredSignin } from "@/ai/flows/ai-powered-signin";
 import { Card, CardContent } from "@/components/ui/card";
+import { auth } from "@/lib/firebase/firebase";
+import { signInWithEmailAndPassword } from "firebase/auth";
+
 
 const formSchema = z.object({
-  username: z.string().min(2, {
-    message: "Username must be at least 2 characters.",
+  email: z.string().email({
+    message: "Please enter a valid email address.",
   }),
-  selfie: z.custom<File>((v) => v instanceof File, {
-    message: "A selfie is required.",
+  password: z.string().min(6, {
+    message: "Password must be at least 6 characters.",
   }),
 });
 
 export function SignInForm() {
   const [isLoading, setIsLoading] = React.useState(false);
-  const [selfiePreview, setSelfiePreview] = React.useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      username: "",
-      selfie: undefined,
+      email: "",
+      password: "",
     },
   });
-
-  const handleSelfieChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      form.setValue("selfie", file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setSelfiePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
-      const reader = new FileReader();
-      reader.readAsDataURL(values.selfie);
-      reader.onloadend = async () => {
-        const base64data = reader.result as string;
-        
-        const result = await aiPoweredSignin({
-          userInput: values.username,
-          verificationData: base64data,
-          verificationDataType: 'selfie'
-        });
-
-        if (result.success) {
-          toast({
-            title: "Sign In Successful",
-            description: result.message,
-          });
-          router.push("/chat");
-        } else {
-          throw new Error(result.message || "AI verification failed.");
-        }
-      };
-      reader.onerror = () => {
-         throw new Error("Failed to read the selfie file.");
-      }
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+      toast({
+        title: "Sign In Successful",
+        description: "Welcome back!",
+      });
+      router.push("/chat");
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -101,14 +71,14 @@ export function SignInForm() {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
-              name="username"
+              name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Username</FormLabel>
+                  <FormLabel>Email</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input placeholder="Enter your username" {...field} className="pl-10"/>
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input placeholder="Enter your email" {...field} className="pl-10"/>
                     </div>
                   </FormControl>
                   <FormMessage />
@@ -117,42 +87,14 @@ export function SignInForm() {
             />
             <FormField
               control={form.control}
-              name="selfie"
-              render={() => (
+              name="password"
+              render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Selfie Verification</FormLabel>
+                  <FormLabel>Password</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Input
-                        id="selfie"
-                        type="file"
-                        accept="image/*"
-                        capture="user"
-                        onChange={handleSelfieChange}
-                        className="hidden"
-                      />
-                      <label
-                        htmlFor="selfie"
-                        className="cursor-pointer"
-                      >
-                        <Card className="aspect-video w-full flex flex-col items-center justify-center border-2 border-dashed hover:border-primary transition-colors">
-                          {selfiePreview ? (
-                            <Image
-                              src={selfiePreview}
-                              alt="Selfie preview"
-                              width={400}
-                              height={225}
-                              className="object-cover w-full h-full rounded-md"
-                            />
-                          ) : (
-                            <div className="text-center text-muted-foreground">
-                              <Camera className="mx-auto h-12 w-12 mb-2" />
-                              <p>Click to take a selfie</p>
-                              <p className="text-xs">This is used for AI-powered sign in.</p>
-                            </div>
-                          )}
-                        </Card>
-                      </label>
+                      <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input type="password" placeholder="Enter your password" {...field} className="pl-10"/>
                     </div>
                   </FormControl>
                   <FormMessage />
@@ -163,7 +105,7 @@ export function SignInForm() {
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Verifying...
+                  Signing In...
                 </>
               ) : (
                 "Sign In"
