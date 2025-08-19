@@ -1,9 +1,9 @@
 
-import { initializeApp, getApps, getApp } from "firebase/app";
+import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
-// Public Firebase configuration, hardcoded to ensure it's loaded.
+// Public Firebase configuration
 export const firebaseConfig = {
   projectId: "privchat-on8fo",
   appId: "1:468508252015:web:d01885636251d2c98cba9a",
@@ -13,8 +13,14 @@ export const firebaseConfig = {
   messagingSenderId: "468508252015",
 };
 
-// Initialize Firebase
-const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+// Initialize Firebase correctly
+let app: FirebaseApp;
+if (getApps().length === 0) {
+  app = initializeApp(firebaseConfig);
+} else {
+  app = getApp();
+}
+
 const auth = getAuth(app);
 const db = getFirestore(app);
 
