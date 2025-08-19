@@ -59,7 +59,7 @@ export function SignUpForm() {
         uid: user.uid,
         username: values.username,
         email: values.email,
-        avatar: `https://i.pravatar.cc/150?u=${user.uid}`
+        avatar: `https://placehold.co/150x150.png`
       });
 
       toast({
